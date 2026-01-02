@@ -1,5 +1,5 @@
 export default function Stats({current}) {
-
+  if(!current) return null
   const {apparent_temperature, relative_humidity_2m, wind_speed_10m, precipitation} = current;
   return (
     <div className="stats">

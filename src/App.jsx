@@ -16,33 +16,42 @@ import axios from "axios";
 
 
 export default function App() {
-  const [current, setCurrent] = useState('');
-  const [daily, setDaily] = useState('');
+  const [current, setCurrent] = useState(null);
+  const [daily, setDaily] = useState({ time: [], temp: []});
   const [hourly, setHoulry] = useState({ time: [], temperature_2m: [] }); 
-  const {loadding, setLoadding} = useLoadding();
-  const [params, setParams] = useState([
+  const {setLoadding} = useLoadding();
+
+
+  const params = [
     'temperature_2m', 
     'weather_code', 
     'apparent_temperature', 
     'relative_humidity_2m', 
     'wind_speed_10m', 
     'precipitation', 
-  ])
+  ]; 
+ 
   
 
   useEffect(() => {
       getMateoData();
   },[])
 
+
+
 // First Render  
-  async function getMateoData() {
-    const crods = await getCoords();
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${crods.lat}&longitude=${crods.long}&current=${params.join(',')}&hourly=${params[0]}&daily=temperature_2m_max&timezone=auto`;
 
-    axios.get(url)
-      .then(response => {
+  
+async function getMateoData() {
 
-        setCurrent({
+  try{
+    
+    const cords = await getCoords(); 
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${cords.lat}&longitude=${cords.long}&current=${params.join(',')}&hourly=${params[0]}&daily=temperature_2m_max&timezone=auto`;
+    const response = await axios(url); 
+
+
+      setCurrent({
           currentTemp: response.data.current.temperature_2m, 
           currentTime: response.data.current.time, 
           weather_code: response.data.current.weather_code, 
@@ -51,39 +60,42 @@ export default function App() {
           wind_speed_10m: response.data.current.wind_speed_10m, 
           precipitation: response.data.current.precipitation,
 
-        })
-        setDaily({
+        }); 
+
+      setDaily({
           time: response.data.daily.time, 
           temp: response.data.daily.temperature_2m_max
 
-        })
+        });
 
         setHoulry({
           time: response.data.hourly.time, 
           temp: response.data.hourly.temperature_2m,
           currentTime: response.data.current.time
-        })
+        });
 
-      })
-      .then(() => {
-        axios(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${crods.lat}&longitude=${crods.long}&localityLanguage=eng`)
-        .then(res => {
-          setCurrent(prev => ({
-            ...prev, 
-            countryName: res.data.countryName, 
-            locality: res.data.locality, 
+      const geo = await axios(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${cords.lat}&longitude=${cords.long}&localityLanguage=eng`); 
+
+      setCurrent(prev => ({
+        ...prev, 
+        countryName: geo.data.countryName, 
+        locality: geo.data.locality, 
+      }))
 
 
-          }))
-        })
 
-      }) 
-      .then(response => {
-      
-      })
-      .finally(setLoadding(!loadding))
-      
+
+  } catch (e) {
+    console.error(e); 
   }
+  finally {
+    setLoadding(false);
+  }
+  
+
+}
+
+
 
   // searchCity 
 
@@ -102,11 +114,11 @@ export default function App() {
         const current = await onSelect(cords.lat, cords.long);
 
 
-       await setCurrent({
-          ...current,         
-          countryName: response.data.results[0].country, 
-          locality: response.data.results[0].name, 
-        }); 
+      setCurrent(prev => ({
+        ...prev,
+        countryName: response.data.results[0].country,
+        locality: response.data.results[0].name,
+      }));
 
       setLoadding(false);
 

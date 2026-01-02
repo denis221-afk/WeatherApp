@@ -2,7 +2,10 @@ import Stats from "./Stats";
 import DailyForecast from "./DailyForecast";
 
 export default function MainCard({current, daily}) {
-  console.log(current)
+  if (!current && !daily) return null;
+
+
+
   const WEATHER_CODES = {
   0: "☀️",
   1: "🌤",
